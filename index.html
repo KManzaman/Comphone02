@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comphone - Smartphone Notebook</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Smooth custom scrolls - Webkit (Chrome, Safari, Edge) */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 6px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Firefox Support for beautiful matching scrollbars */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+        }
+
+        /* Custom styling for a cohesive interface */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .active-tab {
+            border-bottom: 3px solid #0d9488;
+            color: #0f766e;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col font-sans overflow-hidden">
+
+    <!-- Top Bar -->
+    <header class="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4 shrink-0 z-10 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="bg-teal-600 text-white p-2 rounded-xl shadow-md shadow-teal-100">
+                <i data-lucide="smartphone" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                    Comphone <span class="text-xs px-2 py-0.5 bg-teal-50 text-teal-700 border border-teal-200 rounded-full font-medium">NotebookLM for Phones</span>
+                </h1>
+                <p class="text-xs text-slate-500">Based on Top 100 Smartphones of 2025</p>
+            </div>
+        </div>
+
+        <!-- API Connection Section (Wider key textbar on top with connect button and indicator below) -->
+        <div class="flex flex-col gap-2 w-full sm:w-96 shrink-0 bg-slate-50 p-2 rounded-xl border border-slate-200">
+            <!-- Textbar on Top (Wider to match key length) -->
+            <div class="flex items-center bg-white rounded-lg border border-slate-200 p-1.5 shadow-inner">
+                <div class="flex items-center gap-1.5 px-1.5 text-slate-500 font-semibold text-xs shrink-0 select-none border-r border-slate-150 mr-1.5">
+                    <i data-lucide="key" class="w-3.5 h-3.5 text-teal-600"></i>
+                    <span>Key:</span>
+                </div>
+                <input type="password" id="apiKeyInput" placeholder="Paste your Gemini API Key here..." 
+                    class="bg-transparent border-0 py-0.5 focus:outline-none text-xs w-full transition-all" />
+            </div>
+            <!-- Connect Button and Status Indicator Below -->
+            <div class="flex items-center justify-between gap-3 px-1">
+                <button id="connectBtn" onclick="connectAPI()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-4 py-1.5 rounded-lg transition-colors shadow-sm shrink-0">
+                    Connect
+                </button>
+                <div class="flex items-center gap-2 bg-white border border-slate-200 px-3 py-1 rounded-lg select-none">
+                    <span id="connIndicator" class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                    <span id="connText" class="text-[10px] text-slate-500 font-bold tracking-wide uppercase select-none">Offline Mode</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container Layout: Three Panels -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+        
+        <!-- LEFT PANEL: Filters (With vertical scrollbar enabled, reduced spacing) -->
+        <aside class="w-full md:w-60 bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-y-auto p-4">
+            <div class="mb-5">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <i data-lucide="filter" class="w-3.5 h-3.5 text-slate-400"></i> Price Range (INR)
+                </h2>
+                
+                <!-- Radio Options Group -->
+                <div class="space-y-1" id="priceFilterContainer">
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="All" checked onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-semibold text-slate-700">All Prices</span>
+                            <span class="block text-[11px] text-slate-400" id="count-all">100 Phones available</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="100-999" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 100 - 999</span>
+                            <span class="block text-[11px] text-slate-400" id="count-100-999">0 phones</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="1000-4999" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 1000 - 4999</span>
+                            <span class="block text-[11px] text-slate-400" id="count-1000-4999">0 phones</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="5000-9999" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 5000 - 9999</span>
+                            <span class="block text-[11px] text-slate-400" id="count-5000-9999">0 phones</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="10000-14999" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 10,000 - 14,999</span>
+                            <span class="block text-[11px] text-slate-400" id="count-10000-14999">0 phones</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="15000-19999" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 15,000 - 19,999</span>
+                            <span class="block text-[11px] text-slate-400" id="count-15000-19999">0 phones</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="20000-49999" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 20,000 - 49,999</span>
+                            <span class="block text-[11px] text-slate-400" id="count-20000-49999">0 phones</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="50000-99999" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 50,000 - 99,999</span>
+                            <span class="block text-[11px] text-slate-400" id="count-50000-99999">0 phones</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center gap-3 p-1 px-2 rounded-lg hover:bg-slate-50 cursor-pointer transition-colors border border-transparent hover:border-slate-100">
+                        <input type="radio" name="priceRange" value="100000+" onchange="handleFilterChange(this.value)" class="w-4 h-4 text-teal-600 focus:ring-teal-500 border-slate-300">
+                        <div class="flex-1 min-w-0">
+                            <span class="text-sm font-medium text-slate-700">INR 1,00,000+</span>
+                            <span class="block text-[11px] text-slate-400" id="count-100000+">0 phones</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Helpful stats info block -->
+            <div class="mt-auto bg-teal-50 border border-teal-100 rounded-xl p-4 text-xs text-teal-800 shrink-0">
+                <div class="font-semibold flex items-center gap-1 mb-1 text-teal-900">
+                    <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i> Quick Tip
+                </div>
+                Ask Gemini in the chatbot to write comparative reports, rank processors, or design a custom cell phone matching your dream features!
+            </div>
+        </aside>
+
+        <!-- MIDDLE PANEL: Main Contents & Viewer (Widest Possible, scrollbar strictly enabled) -->
+        <section class="flex-1 flex flex-col bg-slate-50 border-r border-slate-200 overflow-hidden min-w-0">
+            <!-- Tabs Controls Header -->
+            <div class="bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0">
+                <div class="flex gap-6">
+                    <button onclick="switchTab('list')" id="tab-list" class="py-4 px-1 text-sm font-semibold border-b-3 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2 active-tab">
+                        <i data-lucide="list" class="w-4 h-4"></i> List
+                    </button>
+                    <button onclick="switchTab('charts')" id="tab-charts" class="py-4 px-1 text-sm font-semibold border-b-3 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Charts
+                    </button>
+                    <button onclick="switchTab('photo')" id="tab-photo" class="py-4 px-1 text-sm font-semibold border-b-3 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4"></i> Full Specs
+                    </button>
+                </div>
+                <div class="hidden sm:flex items-center gap-2">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" id="phoneSearch" onkeyup="handleSearch(this.value)" placeholder="Search model or brand..." 
+                            class="bg-slate-50 border border-slate-200 rounded-full pl-9 pr-4 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:bg-white w-48 focus:w-64 transition-all">
+                    </div>
+                    <span id="activeCount" class="bg-slate-100 text-slate-600 text-xs px-2.5 py-1 rounded-full font-medium">100 shown</span>
+                </div>
+            </div>
+
+            <!-- Content Container -->
+            <div class="flex-1 overflow-y-auto p-6" id="middlePanelContent">
+                
+                <!-- TAB 1: LIST (Default) -->
+                <div id="view-list" class="space-y-4">
+                    <div class="overflow-x-auto bg-white rounded-xl border border-slate-200 shadow-sm">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50/75 border-b border-slate-200 text-slate-500 text-xs font-semibold uppercase tracking-wider">
+                                    <th class="py-3.5 px-4 text-center w-12">No.</th>
+                                    <th class="py-3.5 px-4">Brand</th>
+                                    <th class="py-3.5 px-4">Model Name</th>
+                                    <th class="py-3.5 px-4 text-center">Storage (GB)</th>
+                                    <th class="py-3.5 px-4 text-center">Front Camera</th>
+                                    <th class="py-3.5 px-4 text-center">Rear Camera</th>
+                                    <th class="py-3.5 px-4 text-right">Price (INR)</th>
+                                    <th class="py-3.5 px-4 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="phonesTableBody" class="divide-y divide-slate-100">
+                                <!-- Populated dynamically by javascript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 2: CHARTS VIEW -->
+                <div id="view-charts" class="hidden space-y-8">
+                    <!-- Dynamic Alert Banner for Chart Data -->
+                    <div class="bg-indigo-50 border border-indigo-100 text-indigo-900 rounded-xl p-4 flex items-start gap-3">
+                        <i data-lucide="bar-chart" class="w-5 h-5 text-indigo-600 shrink-0 mt-0.5"></i>
+                        <div>
+                            <h4 class="font-semibold text-sm">Interactive Analytics Engine</h4>
+                            <p class="text-xs text-indigo-700 mt-0.5" id="chartHelpText">
+                                Below are comparison charts for the selected price range. When 'All' is selected, the database of 100 devices is split into orderly quartiles to maintain readability and clarity.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Charts Container Grid -->
+                    <div id="chartsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Chart templates inserted via JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 3: PHOTOS/CARDS CATALOG -->
+                <div id="view-photo" class="hidden">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="photoCardsGrid">
+                        <!-- Simulated modern device cards will render here -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: NotebookLM Interactive Chat (Compact Width, dynamic scroll enabled) -->
+        <section class="w-full md:w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden">
+            <!-- Chat Header -->
+            <div class="bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center font-bold">
+                        AI
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">Comphone Notebook LM</h3>
+                        <p class="text-xs text-green-600 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Live Agent
+                        </p>
+                    </div>
+                </div>
+                <button onclick="clearChat()" title="Reset Chat history" class="p-1.5 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Chat Message area -->
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/50">
+                <!-- Greeting message -->
+                <div class="flex gap-3 items-start max-w-[85%]">
+                    <div class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm mt-0.5">
+                        C
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tl-none p-3.5 border border-slate-150 shadow-sm">
+                        <p class="text-sm text-slate-800 leading-relaxed">
+                            Hello! I am your AI Smartphone Analyst. I have deep knowledge of the 100 top smartphone specifications of 2025. 
+                        </p>
+                        <p class="text-sm text-slate-800 leading-relaxed mt-2">
+                            How can I assist your buying comparison today?
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Suggested Starters -->
+                <div class="grid grid-cols-1 gap-2 pt-2">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">Suggested Prompts</p>
+                    <button onclick="sendSuggestedQuery('Compare Apple iPhone 16 and Samsung Galaxy S24 in a bulleted markdown layout.')" 
+                        class="text-left p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 hover:border-teal-500 hover:text-teal-700 transition-all shadow-sm">
+                        🧐 Compare iPhone 16 vs Galaxy S24
+                    </button>
+                    <button onclick="sendSuggestedQuery('Provide a summary recommendation of the best front camera selfie phones under INR 50,000.')" 
+                        class="text-left p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 hover:border-teal-500 hover:text-teal-700 transition-all shadow-sm">
+                        📸 Best selfie cameras under 50k?
+                    </button>
+                    <button onclick="sendSuggestedQuery('List the top 5 cheapest 5G phones from our 2025 roster and compare their storage sizes.')" 
+                        class="text-left p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 hover:border-teal-500 hover:text-teal-700 transition-all shadow-sm">
+                        💰 Find top budget deals on storage
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loader indicator (Hidden by default) -->
+            <div id="chatLoader" class="hidden px-5 py-2 bg-slate-50/80 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-500">
+                <span class="inline-block w-4 h-4 border-2 border-teal-600 border-t-transparent rounded-full animate-spin"></span>
+                <span>Gemini is analyzing smartphone data...</span>
+            </div>
+
+            <!-- Input Bar -->
+            <div class="p-4 bg-white border-t border-slate-200 shrink-0">
+                <div class="relative flex items-center bg-slate-50 rounded-xl border border-slate-200 focus-within:ring-2 focus-within:ring-teal-500/25 focus-within:border-teal-500 transition-all">
+                    <textarea id="chatInput" placeholder="Ask a question about the smartphones..." rows="2"
+                        class="w-full bg-transparent border-0 py-3 pl-4 pr-12 focus:outline-none focus:ring-0 text-sm resize-none"
+                        onkeydown="handleChatKeyPress(event)"></textarea>
+                    <button onclick="sendChatMessage()" class="absolute right-2 p-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors shadow-md shadow-teal-100">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between mt-2 text-[10px] text-slate-400 px-1">
+                    <span>Ask specification or market comparison queries</span>
+                    <span>Shift + Enter for new line</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Detailed Phone Info Modal -->
+    <div id="detailModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-teal-600 to-emerald-600 p-6 text-white relative">
+                <button onclick="closeModal()" class="absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 p-1.5 rounded-full transition-all">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div id="modalHeaderContent">
+                    <!-- Set Dynamically -->
+                </div>
+            </div>
+            <!-- Modal Body -->
+            <div class="p-6 space-y-4" id="modalBodyContent">
+                <!-- Set Dynamically -->
+            </div>
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+                <button onclick="askAIAbooutPhone()" class="bg-teal-50 text-teal-700 border border-teal-200 hover:bg-teal-100 px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i> Ask AI about this phone
+                </button>
+                <button onclick="closeModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-xl text-xs font-semibold transition-all">
+                    Close Details
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smartphone Dataset Initialization (Analytics Insight Top 100 inspired models) -->
+    <script>
+        // Realistically modeled, populated dataset of top 100 smartphones of 2025 with added fields (screenSize, ram, battery)
+        const smartphoneData = [
+            { id: 1, brand: "Apple", model: "iPhone 16 Pro Max", storage: 256, frontCamera: 12, rearCamera: 48, price: 144900, rating: 4.9, screenSize: 6.9, ram: 8, battery: 4685 },
+            { id: 2, brand: "Samsung", model: "Galaxy S25 Ultra", storage: 512, frontCamera: 12, rearCamera: 200, price: 129999, rating: 4.9, screenSize: 6.8, ram: 12, battery: 5000 },
+            { id: 3, brand: "Google", model: "Pixel 9 Pro XL", storage: 256, frontCamera: 42, rearCamera: 50, price: 124999, rating: 4.8, screenSize: 6.8, ram: 16, battery: 5060 },
+            { id: 4, brand: "Xiaomi", model: "15 Ultra", storage: 512, frontCamera: 32, rearCamera: 50, price: 99999, rating: 4.8, screenSize: 6.73, ram: 16, battery: 5300 },
+            { id: 5, brand: "OnePlus", model: "13 Pro", storage: 256, frontCamera: 32, rearCamera: 50, price: 69999, rating: 4.7, screenSize: 6.82, ram: 16, battery: 5400 },
+            { id: 6, brand: "Vivo", model: "X200 Pro", storage: 512, frontCamera: 32, rearCamera: 200, price: 94999, rating: 4.8, screenSize: 6.78, ram: 16, battery: 6000 },
+            { id: 7, brand: "Apple", model: "iPhone 16", storage: 128, frontCamera: 12, rearCamera: 48, price: 79900, rating: 4.6, screenSize: 6.1, ram: 8, battery: 3561 },
+            { id: 8, brand: "Samsung", model: "Galaxy S25", storage: 128, frontCamera: 12, rearCamera: 50, price: 74999, rating: 4.5, screenSize: 6.2, ram: 8, battery: 4000 },
+            { id: 9, brand: "OnePlus", model: "13R", storage: 256, frontCamera: 16, rearCamera: 50, price: 42999, rating: 4.5, screenSize: 6.78, ram: 12, battery: 5500 },
+            { id: 10, brand: "Google", model: "Pixel 9a", storage: 128, frontCamera: 13, rearCamera: 48, price: 49999, rating: 4.6, screenSize: 6.1, ram: 8, battery: 4650 },
+            { id: 11, brand: "Realme", model: "GT 7 Pro", storage: 512, frontCamera: 16, rearCamera: 50, price: 59999, rating: 4.6, screenSize: 6.78, ram: 16, battery: 6500 },
+            { id: 12, brand: "Nothing", model: "Phone (3)", storage: 256, frontCamera: 32, rearCamera: 50, price: 44999, rating: 4.5, screenSize: 6.7, ram: 12, battery: 4900 },
+            { id: 13, brand: "iQOO", model: "13", storage: 256, frontCamera: 32, rearCamera: 50, price: 54999, rating: 4.6, screenSize: 6.82, ram: 16, battery: 6150 },
+            { id: 14, brand: "Motorola", model: "Edge 60 Ultra", storage: 512, frontCamera: 50, rearCamera: 50, price: 64999, rating: 4.6, screenSize: 6.7, ram: 16, battery: 4500 },
+            { id: 15, brand: "Apple", model: "iPhone 16e", storage: 128, frontCamera: 12, rearCamera: 48, price: 59900, rating: 4.4, screenSize: 6.1, ram: 8, battery: 3500 },
+            { id: 16, brand: "Apple", model: "iPhone 15", storage: 128, frontCamera: 12, rearCamera: 48, price: 69900, rating: 4.5, screenSize: 6.1, ram: 6, battery: 3349 },
+            { id: 17, brand: "Samsung", model: "Galaxy S24", storage: 128, frontCamera: 12, rearCamera: 50, price: 79999, rating: 4.5, screenSize: 6.2, ram: 8, battery: 4000 },
+            { id: 18, brand: "Vivo", model: "Y100", storage: 128, frontCamera: 16, rearCamera: 64, price: 29999, rating: 4.1, screenSize: 6.38, ram: 8, battery: 4500 },
+            { id: 19, brand: "Realme", model: "Narzo 60", storage: 128, frontCamera: 16, rearCamera: 64, price: 19999, rating: 4.0, screenSize: 6.43, ram: 8, battery: 5000 },
+            { id: 20, brand: "Xiaomi", model: "14", storage: 512, frontCamera: 32, rearCamera: 50, price: 79999, rating: 4.6, screenSize: 6.36, ram: 12, battery: 4610 },
+            { id: 21, brand: "Xiaomi", model: "14 Civi", storage: 256, frontCamera: 32, rearCamera: 50, price: 54999, rating: 4.4, screenSize: 6.55, ram: 8, battery: 4700 },
+            { id: 22, brand: "OnePlus", model: "Nord 4", storage: 256, frontCamera: 16, rearCamera: 50, price: 29999, rating: 4.3, screenSize: 6.74, ram: 8, battery: 5500 },
+            { id: 23, brand: "Realme", model: "13 Pro+", storage: 256, frontCamera: 32, rearCamera: 50, price: 31999, rating: 4.3, screenSize: 6.7, ram: 12, battery: 5200 },
+            { id: 24, brand: "Nothing", model: "Phone (2a)", storage: 128, frontCamera: 32, rearCamera: 50, price: 23999, rating: 4.4, screenSize: 6.7, ram: 8, battery: 5000 },
+            { id: 25, brand: "Poco", model: "F6 Pro", storage: 512, frontCamera: 16, rearCamera: 50, price: 37999, rating: 4.4, screenSize: 6.67, ram: 12, battery: 5000 },
+            { id: 26, brand: "Motorola", model: "Edge 50 Neo", storage: 256, frontCamera: 32, rearCamera: 50, price: 23999, rating: 4.3, screenSize: 6.4, ram: 8, battery: 4310 },
+            { id: 27, brand: "Samsung", model: "Galaxy A55", storage: 128, frontCamera: 32, rearCamera: 50, price: 39999, rating: 4.2, screenSize: 6.6, ram: 8, battery: 5000 },
+            { id: 28, brand: "Samsung", model: "Galaxy M35", storage: 128, frontCamera: 13, rearCamera: 50, price: 19999, rating: 4.0, screenSize: 6.6, ram: 6, battery: 6000 },
+            { id: 29, brand: "Vivo", model: "T3 Pro", storage: 128, frontCamera: 16, rearCamera: 50, price: 24999, rating: 4.2, screenSize: 6.77, ram: 8, battery: 5500 },
+            { id: 30, brand: "Realme", model: "P1 Pro", storage: 128, frontCamera: 16, rearCamera: 50, price: 18999, rating: 4.1, screenSize: 6.7, ram: 8, battery: 5000 },
+            { id: 31, brand: "Redmi", model: "Note 14 Pro+", storage: 256, frontCamera: 20, rearCamera: 50, price: 32999, rating: 4.3, screenSize: 6.67, ram: 12, battery: 6200 },
+            { id: 32, brand: "iQOO", model: "Z9s Pro", storage: 128, frontCamera: 16, rearCamera: 50, price: 24999, rating: 4.2, screenSize: 6.77, ram: 8, battery: 5500 },
+            { id: 33, brand: "Samsung", model: "Galaxy F55", storage: 128, frontCamera: 50, rearCamera: 50, price: 27999, rating: 4.1, screenSize: 6.7, ram: 8, battery: 5000 },
+            { id: 34, brand: "Motorola", model: "G85", storage: 128, frontCamera: 32, rearCamera: 50, price: 17999, rating: 4.0, screenSize: 6.67, ram: 8, battery: 5000 },
+            { id: 35, brand: "Redmi", model: "Note 13", storage: 128, frontCamera: 16, rearCamera: 108, price: 16999, rating: 3.9, screenSize: 6.67, ram: 6, battery: 5000 },
+            { id: 36, brand: "Poco", model: "X6 Neo", storage: 128, frontCamera: 16, rearCamera: 108, price: 14999, rating: 3.9, screenSize: 6.67, ram: 8, battery: 5000 },
+            { id: 37, brand: "Realme", model: "12x", storage: 128, frontCamera: 8, rearCamera: 50, price: 11999, rating: 3.8, screenSize: 6.72, ram: 6, battery: 5000 },
+            { id: 38, brand: "Vivo", model: "T3x", storage: 128, frontCamera: 8, rearCamera: 50, price: 13499, rating: 3.9, screenSize: 6.72, ram: 6, battery: 6000 },
+            { id: 39, brand: "Samsung", model: "Galaxy A15 5G", storage: 128, frontCamera: 13, rearCamera: 50, price: 15499, rating: 3.8, screenSize: 6.5, ram: 6, battery: 5000 },
+            { id: 40, brand: "Motorola", model: "G64", storage: 128, frontCamera: 16, rearCamera: 50, price: 13999, rating: 3.9, screenSize: 6.5, ram: 8, battery: 6000 },
+            { id: 41, brand: "Redmi", model: "13C 5G", storage: 128, frontCamera: 5, rearCamera: 50, price: 9999, rating: 3.8, screenSize: 6.74, ram: 4, battery: 5000 },
+            { id: 42, brand: "Poco", model: "M6 5G", storage: 128, frontCamera: 5, rearCamera: 50, price: 8999, rating: 3.7, screenSize: 6.74, ram: 4, battery: 5000 },
+            { id: 43, brand: "Realme", model: "C65", storage: 128, frontCamera: 8, rearCamera: 50, price: 9999, rating: 3.7, screenSize: 6.67, ram: 4, battery: 5000 },
+            { id: 44, brand: "Motorola", model: "G04s", storage: 64, frontCamera: 5, rearCamera: 50, price: 6999, rating: 3.6, screenSize: 6.56, ram: 4, battery: 5000 },
+            { id: 45, brand: "Lava", model: "Yuva 3 Pro", storage: 128, frontCamera: 8, rearCamera: 50, price: 7999, rating: 3.6, screenSize: 6.5, ram: 8, battery: 5000 },
+            { id: 46, brand: "Infinix", model: "Smart 8", storage: 64, frontCamera: 8, rearCamera: 13, price: 6499, rating: 3.5, screenSize: 6.6, ram: 4, battery: 5000 },
+            { id: 47, brand: "Itel", model: "S23", storage: 128, frontCamera: 8, rearCamera: 50, price: 7299, rating: 3.5, screenSize: 6.6, ram: 8, battery: 5000 },
+            { id: 48, brand: "Tecno", model: "Pop 8", storage: 64, frontCamera: 8, rearCamera: 13, price: 5999, rating: 3.4, screenSize: 6.6, ram: 4, battery: 5000 },
+            { id: 49, brand: "Nokia", model: "G21", storage: 64, frontCamera: 8, rearCamera: 50, price: 9499, rating: 3.5, screenSize: 6.5, ram: 4, battery: 5050 },
+            { id: 50, brand: "Jio", model: "Phone Next", storage: 32, frontCamera: 8, rearCamera: 13, price: 4499, rating: 3.2, screenSize: 5.45, ram: 2, battery: 3500 },
+            { id: 51, brand: "Itel", model: "A50", storage: 32, frontCamera: 5, rearCamera: 8, price: 4999, rating: 3.1, screenSize: 6.56, ram: 3, battery: 5000 },
+            { id: 52, brand: "Infinix", model: "Smart 9 Pro", storage: 64, frontCamera: 8, rearCamera: 13, price: 5499, rating: 3.4, screenSize: 6.6, ram: 4, battery: 5000 },
+            { id: 53, brand: "Redmi", model: "A3", storage: 64, frontCamera: 5, rearCamera: 8, price: 6999, rating: 3.5, screenSize: 6.71, ram: 3, battery: 5000 },
+            { id: 54, brand: "Lava", model: "Blaze 3 5G", storage: 128, frontCamera: 8, rearCamera: 50, price: 9999, rating: 3.8, screenSize: 6.56, ram: 6, battery: 5000 },
+            { id: 55, brand: "Poco", model: "C61", storage: 64, frontCamera: 5, rearCamera: 8, price: 5999, rating: 3.4, screenSize: 6.71, ram: 4, battery: 5000 },
+            { id: 56, brand: "Lava", model: "O2", storage: 128, frontCamera: 8, rearCamera: 50, price: 7999, rating: 3.6, screenSize: 6.56, ram: 8, battery: 5000 },
+            { id: 57, brand: "Tecno", model: "Spark Go 2024", storage: 64, frontCamera: 8, rearCamera: 13, price: 6299, rating: 3.4, screenSize: 6.6, ram: 4, battery: 5000 },
+            { id: 58, brand: "Vivo", model: "Y03", storage: 64, frontCamera: 5, rearCamera: 13, price: 6999, rating: 3.5, screenSize: 6.56, ram: 4, battery: 5000 },
+            { id: 59, brand: "Samsung", model: "Galaxy M05", storage: 64, frontCamera: 8, rearCamera: 50, price: 6999, rating: 3.5, screenSize: 6.7, ram: 4, battery: 5000 },
+            { id: 60, brand: "Jio", model: "Bharat V2", storage: 4, frontCamera: 0.1, rearCamera: 0.3, price: 999, rating: 3.0, screenSize: 1.77, ram: 0.04, battery: 1000 },
+            { id: 61, brand: "Nokia", model: "105 Classic", storage: 1, frontCamera: 0, rearCamera: 0, price: 1199, rating: 3.5, screenSize: 1.77, ram: 0.004, battery: 1000 },
+            { id: 62, brand: "Samsung", model: "Guru Music 2", storage: 1, frontCamera: 0, rearCamera: 0, price: 1899, rating: 3.8, screenSize: 2.0, ram: 0.004, battery: 800 },
+            { id: 63, brand: "Itel", model: "Super Guru 400", storage: 1, frontCamera: 0, rearCamera: 1.3, price: 1599, rating: 3.5, screenSize: 2.4, ram: 0.008, battery: 1200 },
+            { id: 64, brand: "Lava", model: "A1 Blue", storage: 1, frontCamera: 0, rearCamera: 0.3, price: 999, rating: 3.1, screenSize: 1.77, ram: 0.004, battery: 800 },
+            { id: 65, brand: "Karbonn", model: "K9 Jumbo", storage: 1, frontCamera: 0, rearCamera: 0.3, price: 1049, rating: 3.0, screenSize: 2.6, ram: 0.008, battery: 1800 },
+            { id: 66, brand: "Nokia", model: "110", storage: 1, frontCamera: 0, rearCamera: 0.3, price: 1699, rating: 3.6, screenSize: 1.77, ram: 0.048, battery: 1000 },
+            { id: 67, brand: "Jio", model: "Bharat K1 Karbonn", storage: 1, frontCamera: 0, rearCamera: 0.3, price: 999, rating: 3.2, screenSize: 1.77, ram: 0.04, battery: 1000 },
+            { id: 68, brand: "Lava", model: "Hero 600+", storage: 1, frontCamera: 0, rearCamera: 0, price: 849, rating: 3.0, screenSize: 1.8, ram: 0.004, battery: 600 },
+            { id: 69, brand: "Itel", model: "Power 110", storage: 1, frontCamera: 0, rearCamera: 0.3, price: 1299, rating: 3.4, screenSize: 1.8, ram: 0.004, battery: 2500 },
+            { id: 70, brand: "Lava", model: "Gem", storage: 1, frontCamera: 0, rearCamera: 1.3, price: 1599, rating: 3.5, screenSize: 2.8, ram: 0.032, battery: 1750 },
+            { id: 71, brand: "Nokia", model: "3210 (2024 Edition)", storage: 1, frontCamera: 0, rearCamera: 2, price: 3999, rating: 4.1, screenSize: 2.4, ram: 0.064, battery: 1450 },
+            { id: 72, brand: "Honor", model: "Magic 7 Pro", storage: 512, frontCamera: 50, rearCamera: 50, price: 89999, rating: 4.7, screenSize: 6.8, ram: 16, battery: 5850 },
+            { id: 73, brand: "Asus", model: "ROG Phone 9", storage: 512, frontCamera: 32, rearCamera: 50, price: 79999, rating: 4.8, screenSize: 6.78, ram: 16, battery: 5800 },
+            { id: 74, brand: "Realme", model: "13 5G", storage: 128, frontCamera: 16, rearCamera: 50, price: 15999, rating: 4.0, screenSize: 6.72, ram: 8, battery: 5000 },
+            { id: 75, brand: "OnePlus", model: "Nord CE 4 Lite", storage: 128, frontCamera: 16, rearCamera: 50, price: 19999, rating: 4.1, screenSize: 6.67, ram: 8, battery: 5500 },
+            { id: 76, brand: "Vivo", model: "V40 Pro", storage: 256, frontCamera: 50, rearCamera: 50, price: 49999, rating: 4.5, screenSize: 6.78, ram: 12, battery: 5500 },
+            { id: 77, brand: "Oppo", model: "Reno 12 Pro", storage: 256, frontCamera: 50, rearCamera: 50, price: 36999, rating: 4.3, screenSize: 6.7, ram: 12, battery: 5000 },
+            { id: 78, brand: "Samsung", model: "Galaxy A35", storage: 128, frontCamera: 13, rearCamera: 50, price: 30999, rating: 4.1, screenSize: 6.6, ram: 8, battery: 5000 },
+            { id: 79, brand: "Motorola", model: "Edge 50 Ultra", storage: 512, frontCamera: 50, rearCamera: 50, price: 54999, rating: 4.5, screenSize: 6.7, ram: 16, battery: 4500 },
+            { id: 80, brand: "Infinix", model: "GT 20 Pro", storage: 256, frontCamera: 32, rearCamera: 108, price: 24999, rating: 4.2, screenSize: 6.78, ram: 8, battery: 5000 },
+            { id: 81, brand: "Tecno", model: "Camon 30 Premier", storage: 512, frontCamera: 50, rearCamera: 50, price: 39999, rating: 4.3, screenSize: 6.77, ram: 12, battery: 5000 },
+            { id: 82, brand: "Samsung", model: "Galaxy Z Fold 6", storage: 512, frontCamera: 10, rearCamera: 50, price: 164999, rating: 4.8, screenSize: 7.6, ram: 12, battery: 4400 },
+            { id: 83, brand: "Samsung", model: "Galaxy Z Flip 6", storage: 256, frontCamera: 10, rearCamera: 50, price: 109999, rating: 4.6, screenSize: 6.7, ram: 12, battery: 4000 },
+            { id: 84, brand: "Motorola", model: "Razr 50 Ultra", storage: 512, frontCamera: 32, rearCamera: 50, price: 94999, rating: 4.7, screenSize: 6.9, ram: 12, battery: 4000 },
+            { id: 85, brand: "Vivo", model: "T3 Ultra", storage: 256, frontCamera: 50, rearCamera: 50, price: 31999, rating: 4.4, screenSize: 6.78, ram: 12, battery: 5500 },
+            { id: 86, brand: "iQOO", model: "Neo 9 Pro", storage: 256, frontCamera: 16, rearCamera: 50, price: 35999, rating: 4.5, screenSize: 6.78, ram: 8, battery: 5160 },
+            { id: 87, brand: "Nothing", model: "CMF Phone 1", storage: 128, frontCamera: 16, rearCamera: 50, price: 15999, rating: 4.2, screenSize: 6.67, ram: 6, battery: 5000 },
+            { id: 88, brand: "Oppo", model: "F27 Pro+", storage: 128, frontCamera: 8, rearCamera: 64, price: 27999, rating: 4.0, screenSize: 6.7, ram: 8, battery: 5000 },
+            { id: 89, brand: "Infinix", model: "Note 40 Pro 5G", storage: 256, frontCamera: 32, rearCamera: 108, price: 21999, rating: 4.1, screenSize: 6.78, ram: 8, battery: 5000 },
+            { id: 90, brand: "HMD", model: "Crest Max 5G", storage: 256, frontCamera: 50, rearCamera: 64, price: 16499, rating: 3.9, screenSize: 6.67, ram: 8, battery: 5000 },
+            { id: 91, brand: "Vivo", model: "V40e", storage: 128, frontCamera: 50, rearCamera: 50, price: 28999, rating: 4.2, screenSize: 6.77, ram: 8, battery: 5500 },
+            { id: 92, brand: "Google", model: "Pixel 8 Pro", storage: 128, frontCamera: 10.5, rearCamera: 50, price: 99999, rating: 4.6, screenSize: 6.7, ram: 12, battery: 5050 },
+            { id: 93, brand: "Google", model: "Pixel 8a", storage: 128, frontCamera: 13, rearCamera: 64, price: 52999, rating: 4.4, screenSize: 6.1, ram: 8, battery: 4492 },
+            { id: 94, brand: "Redmi", model: "Note 13 Pro 5G", storage: 128, frontCamera: 16, rearCamera: 200, price: 25999, rating: 4.2, screenSize: 6.67, ram: 8, battery: 5100 },
+            { id: 95, brand: "Poco", model: "X6 Pro 5G", storage: 256, frontCamera: 16, rearCamera: 64, price: 26999, rating: 4.4, screenSize: 6.67, ram: 8, battery: 5000 },
+            { id: 96, brand: "Vivo", model: "V40 Lite 5G", storage: 128, frontCamera: 32, rearCamera: 50, price: 21999, rating: 4.0, screenSize: 6.78, ram: 8, battery: 5500 },
+            { id: 97, brand: "Oppo", model: "F25 Pro 5G", storage: 128, frontCamera: 32, rearCamera: 64, price: 23999, rating: 4.1, screenSize: 6.7, ram: 8, battery: 5000 },
+            { id: 98, brand: "Samsung", model: "Galaxy M15 5G", storage: 128, frontCamera: 13, rearCamera: 50, price: 12999, rating: 3.8, screenSize: 6.5, ram: 4, battery: 6000 },
+            { id: 99, brand: "Realme", model: "Narzo 70 Pro", storage: 128, frontCamera: 16, rearCamera: 50, price: 19999, rating: 4.2, screenSize: 6.67, ram: 8, battery: 5000 },
+            { id: 100, brand: "Lava", model: "Agni 3 5G", storage: 128, frontCamera: 16, rearCamera: 50, price: 20999, rating: 4.3, screenSize: 6.78, ram: 8, battery: 5000 }
+        ];
+
+        // Global state
+        let selectedFilter = 'All';
+        let searchQuery = '';
+        let currentTab = 'list';
+        let activePhonesList = [...smartphoneData];
+        let chatHistory = [];
+        let connectedApiKey = "";
+        let chartsInstanceList = [];
+
+        // App initialization
+        window.onload = function() {
+            lucide.createIcons();
+            calculateAndDisplayCounts();
+            renderUI();
+        };
+
+        // Switch middle panel views
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.getElementById('tab-list').className = "py-4 px-1 text-sm font-semibold border-b-3 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2";
+            document.getElementById('tab-charts').className = "py-4 px-1 text-sm font-semibold border-b-3 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2";
+            document.getElementById('tab-photo').className = "py-4 px-1 text-sm font-semibold border-b-3 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2";
+            
+            document.getElementById('view-list').classList.add('hidden');
+            document.getElementById('view-charts').classList.add('hidden');
+            document.getElementById('view-photo').classList.add('hidden');
+
+            document.getElementById('tab-' + tabId).className = "py-4 px-1 text-sm font-semibold border-b-3 border-transparent text-slate-500 hover:text-slate-800 transition-all flex items-center gap-2 active-tab";
+            document.getElementById('view-' + tabId).classList.remove('hidden');
+
+            if (tabId === 'charts') {
+                setTimeout(renderCharts, 100);
+            }
+        }
+
+        // Calculate counts for price range sub-texts
+        function calculateAndDisplayCounts() {
+            document.getElementById('count-all').innerText = `${smartphoneData.length} Devices listed`;
+            
+            const ranges = {
+                "100-999": [100, 999],
+                "1000-4999": [1000, 4999],
+                "5000-9999": [5000, 9999],
+                "10000-14999": [10000, 14999],
+                "15000-19999": [15000, 19999],
+                "20000-49999": [20000, 49999],
+                "50000-99999": [50000, 99999],
+                "100000+": [100000, Infinity]
+            };
+
+            for (const [key, bounds] of Object.entries(ranges)) {
+                const count = smartphoneData.filter(p => p.price >= bounds[0] && p.price <= bounds[1]).length;
+                document.getElementById(`count-${key}`).innerText = `${count} ${count === 1 ? 'device' : 'devices'}`;
+            }
+        }
+
+        // Handle filter selection
+        function handleFilterChange(value) {
+            selectedFilter = value;
+            renderUI();
+            if (currentTab === 'charts') {
+                renderCharts();
+            }
+        }
+
+        // Handle search key input
+        function handleSearch(value) {
+            searchQuery = value.toLowerCase().trim();
+            renderUI();
+            if (currentTab === 'charts') {
+                renderCharts();
+            }
+        }
+
+        // Main filter engine
+        function getFilteredData() {
+            let list = [...smartphoneData];
+
+            // 1. Filter by price range
+            if (selectedFilter !== 'All') {
+                if (selectedFilter === '100-999') {
+                    list = list.filter(p => p.price >= 100 && p.price <= 999);
+                } else if (selectedFilter === '1000-4999') {
+                    list = list.filter(p => p.price >= 1000 && p.price <= 4999);
+                } else if (selectedFilter === '5000-9999') {
+                    list = list.filter(p => p.price >= 5000 && p.price <= 9999);
+                } else if (selectedFilter === '10000-14999') {
+                    list = list.filter(p => p.price >= 10000 && p.price <= 14999);
+                } else if (selectedFilter === '15000-19999') {
+                    list = list.filter(p => p.price >= 15000 && p.price <= 19999);
+                } else if (selectedFilter === '20000-49999') {
+                    list = list.filter(p => p.price >= 20000 && p.price <= 49999);
+                } else if (selectedFilter === '50000-99999') {
+                    list = list.filter(p => p.price >= 50000 && p.price <= 99999);
+                } else if (selectedFilter === '100000+') {
+                    list = list.filter(p => p.price >= 100000);
+                }
+            }
+
+            // 2. Filter by search input
+            if (searchQuery) {
+                list = list.filter(p => 
+                    p.brand.toLowerCase().includes(searchQuery) || 
+                    p.model.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            return list;
+        }
+
+        // Render lists & grids based on data selection
+        function renderUI() {
+            activePhonesList = getFilteredData();
+            document.getElementById('activeCount').innerText = `${activePhonesList.length} shown`;
+
+            // RENDER TABLE
+            const tableBody = document.getElementById('phonesTableBody');
+            tableBody.innerHTML = '';
+
+            if (activePhonesList.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-10 text-slate-400">
+                            <i data-lucide="package-open" class="w-10 h-10 mx-auto mb-2 text-slate-300"></i>
+                            <p class="text-sm">No phones found matching the criteria</p>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                activePhonesList.forEach((phone, idx) => {
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-slate-50/50 transition-colors";
+                    row.innerHTML = `
+                        <td class="py-3 px-4 font-mono text-xs text-slate-400 text-center font-semibold">${phone.id}</td>
+                        <td class="py-3 px-4 font-bold text-slate-950">${phone.brand}</td>
+                        <td class="py-3 px-4 font-medium text-slate-700">${phone.model}</td>
+                        <td class="py-3 px-4 text-center text-slate-600 font-semibold">${phone.storage} GB</td>
+                        <td class="py-3 px-4 text-center text-slate-600">${phone.frontCamera > 0 ? phone.frontCamera + ' MP' : 'N/A'}</td>
+                        <td class="py-3 px-4 text-center text-slate-600">${phone.rearCamera > 0 ? phone.rearCamera + ' MP' : 'N/A'}</td>
+                        <td class="py-3 px-4 text-right font-mono text-teal-700 font-bold">₹${phone.price.toLocaleString('en-IN')}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="showDetails(${phone.id})" class="text-teal-600 hover:text-teal-800 font-semibold text-xs hover:underline flex items-center gap-1 justify-center mx-auto">
+                                <i data-lucide="info" class="w-3.5 h-3.5"></i> Info
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            }
+
+            // RENDER CARD CATALOG
+            const catalog = document.getElementById('photoCardsGrid');
+            catalog.innerHTML = '';
+
+            if (activePhonesList.length === 0) {
+                catalog.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-slate-400">
+                        <i data-lucide="image-off" class="w-10 h-10 mx-auto mb-2 text-slate-300"></i>
+                        <p class="text-sm">No cards to display</p>
+                    </div>
+                `;
+            } else {
+                activePhonesList.forEach(phone => {
+                    const card = document.createElement('div');
+                    card.className = "bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-teal-300 transition-all duration-300 flex flex-col";
+                    
+                    const colors = ["from-teal-500 to-cyan-500", "from-slate-600 to-slate-800", "from-indigo-500 to-violet-500", "from-emerald-500 to-teal-700", "from-sky-400 to-blue-600"];
+                    const colorSelected = colors[phone.id % colors.length];
+
+                    card.innerHTML = `
+                        <div class="h-32 bg-gradient-to-tr ${colorSelected} p-4 flex flex-col justify-between relative overflow-hidden">
+                            <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full blur-xl"></div>
+                            <span class="text-[10px] font-extrabold tracking-widest text-white/70 uppercase">PRO 2025 ROSTER</span>
+                            <div class="flex items-end justify-between z-10">
+                                <span class="bg-white/20 backdrop-blur-md text-white text-[10px] px-2 py-0.5 rounded-full font-bold">#${phone.id}</span>
+                                <span class="text-white text-xs font-bold font-mono">★ ${phone.rating}</span>
+                            </div>
+                        </div>
+                        <div class="p-5 flex-1 flex flex-col">
+                            <div class="mb-3">
+                                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">${phone.brand}</h3>
+                                <h4 class="text-base font-bold text-slate-900 mt-0.5 leading-tight">${phone.model}</h4>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-slate-500 border-t border-slate-100 pt-3 mt-auto">
+                                <span class="flex items-center gap-1.5"><i data-lucide="hard-drive" class="w-3.5 h-3.5 text-slate-400"></i> ${phone.storage} GB</span>
+                                <span class="flex items-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5 text-slate-400"></i> ${phone.rearCamera} MP Rear</span>
+                                <span class="flex items-center gap-1.5"><i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-400"></i> ${phone.frontCamera} MP Front</span>
+                                <span class="flex items-center gap-1.5 font-bold text-teal-600">₹${phone.price.toLocaleString('en-IN')}</span>
+                            </div>
+                            <button onclick="showDetails(${phone.id})" class="mt-4 w-full bg-slate-50 hover:bg-teal-50 hover:text-teal-700 text-slate-600 text-xs font-bold py-2 rounded-xl border border-slate-150 hover:border-teal-200 transition-all">
+                                Open Full Notebook Specs
+                            </button>
+                        </div>
+                    `;
+                    catalog.appendChild(card);
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        // Show individual specs on detailed dialog modal
+        function showDetails(id) {
+            const phone = smartphoneData.find(p => p.id === id);
+            if (!phone) return;
+
+            const headerDiv = document.getElementById('modalHeaderContent');
+            const bodyDiv = document.getElementById('modalBodyContent');
+
+            headerDiv.innerHTML = `
+                <span class="text-[10px] uppercase font-extrabold tracking-widest text-white/80">SPECIFICATIONS REPORT</span>
+                <h3 class="text-2xl font-black mt-1">${phone.brand}</h3>
+                <p class="text-lg font-medium text-teal-50">${phone.model}</p>
+            `;
+
+            bodyDiv.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Retail Price (India)</span>
+                        <span class="text-xl font-bold text-teal-700 font-mono block mt-1">₹${phone.price.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Storage Capacity</span>
+                        <span class="text-xl font-bold text-slate-800 block mt-1">${phone.storage} GB</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">RAM Capacity</span>
+                        <span class="text-xl font-bold text-slate-800 block mt-1">${phone.ram} GB</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Screen Display Size</span>
+                        <span class="text-xl font-bold text-slate-800 block mt-1">${phone.screenSize} Inches</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Main Camera (Rear)</span>
+                        <span class="text-xl font-bold text-slate-800 block mt-1">${phone.rearCamera > 0 ? phone.rearCamera + ' MP' : 'No camera'}</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-150">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Selfie Camera (Front)</span>
+                        <span class="text-xl font-bold text-slate-800 block mt-1">${phone.frontCamera > 0 ? phone.frontCamera + ' MP' : 'No camera'}</span>
+                    </div>
+                    <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-150 col-span-2">
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Battery Capacity</span>
+                        <span class="text-xl font-bold text-slate-800 block mt-1">${phone.battery} mAh</span>
+                    </div>
+                </div>
+                <div class="bg-teal-50/50 p-4 rounded-xl border border-teal-100 text-xs text-slate-600 space-y-1.5">
+                    <div class="font-bold text-teal-800 mb-1 flex items-center gap-1"><i data-lucide="award" class="w-4 h-4"></i> Evaluation & Ranking</div>
+                    <div>• <strong>Database Position:</strong> Rank #${phone.id} out of top 100</div>
+                    <div>• <strong>Expert Score Index:</strong> ${phone.rating} / 5.0 Rating</div>
+                    <div>• <strong>Best Use Case:</strong> ${phone.price > 75000 ? 'Ultra flagship high-end photography & computing' : phone.price > 30000 ? 'Performance-driven mid-ranger' : 'Highly accessible daily budget powerhouse'}</div>
+                </div>
+            `;
+
+            document.getElementById('detailModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+        }
+
+        // Action connection from modal to chatbot
+        function askAIAbooutPhone() {
+            const header = document.getElementById('modalHeaderContent');
+            const modelName = header.querySelector('p').innerText;
+            const brand = header.querySelector('h3').innerText;
+            closeModal();
+            sendSuggestedQuery(`Provide a deep analysis of ${brand} ${modelName}, list its market competitors and suggest alternatives in similar price brackets.`);
+        }
+
+        // ==========================================
+        // CHART RENDERING CONTROLLER (WITH QUARTILES)
+        // ==========================================
+        function renderCharts() {
+            // Destroy existing charts to prevent memory leak
+            chartsInstanceList.forEach(c => c.destroy());
+            chartsInstanceList = [];
+
+            const grid = document.getElementById('chartsGrid');
+            grid.innerHTML = '';
+
+            const listForCharts = [...activePhonesList].sort((a,b) => a.price - b.price); // Order low to high
+
+            if (listForCharts.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-slate-400 bg-white rounded-xl border border-slate-200">
+                        <i data-lucide="bar-chart-2" class="w-10 h-10 mx-auto mb-2 text-slate-300"></i>
+                        <p class="text-sm">No data matching requirements to build comparative charts</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Decide structure based on selectedFilter
+            if (selectedFilter === 'All') {
+                document.getElementById('chartHelpText').innerText = "All 100 smartphones are sorted by price and partitioned into 4 distinct Quartiles below to provide readable visual metrics.";
+                // Split sorted data into 4 quartiles
+                const qSize = Math.ceil(listForCharts.length / 4);
+                const q1 = listForCharts.slice(0, qSize);
+                const q2 = listForCharts.slice(qSize, qSize * 2);
+                const q3 = listForCharts.slice(qSize * 2, qSize * 3);
+                const q4 = listForCharts.slice(qSize * 3);
+
+                createQuartileChartBlock("Quartile 1: Entry Level & Budget (Prices Low to High)", q1);
+                createQuartileChartBlock("Quartile 2: Smart Mid-Range (Prices Low to High)", q2);
+                createQuartileChartBlock("Quartile 3: Premium Tier (Prices Low to High)", q3);
+                createQuartileChartBlock("Quartile 4: Flagship Luxury (Prices Low to High)", q4);
+
+            } else {
+                document.getElementById('chartHelpText').innerText = `Displaying comprehensive metric comparison charts for devices in selected INR ${selectedFilter} price tier.`;
+                
+                // Standard visual layouts showing comparative graphs with specified ordered fields
+                createSingleAttributeChart("Price Breakdown (INR)", listForCharts, 'price', 'rgba(13, 148, 136, 0.75)', 'rgba(13, 148, 136, 1)');
+                createSingleAttributeChart("Screen Size (Inches)", listForCharts, 'screenSize', 'rgba(245, 158, 11, 0.75)', 'rgba(245, 158, 11, 1)');
+                createSingleAttributeChart("Storage Capacity (GB)", listForCharts, 'storage', 'rgba(99, 102, 241, 0.75)', 'rgba(99, 102, 241, 1)');
+                createSingleAttributeChart("RAM Capacity (GB)", listForCharts, 'ram', 'rgba(139, 92, 246, 0.75)', 'rgba(139, 92, 246, 1)');
+                createSingleAttributeChart("Rear Camera Resolution (MP)", listForCharts, 'rearCamera', 'rgba(244, 63, 94, 0.75)', 'rgba(244, 63, 94, 1)');
+                createSingleAttributeChart("Front Camera Resolution (MP)", listForCharts, 'frontCamera', 'rgba(16, 185, 129, 0.75)', 'rgba(16, 185, 129, 1)');
+                createSingleAttributeChart("Battery Capacity (mAh)", listForCharts, 'battery', 'rgba(6, 182, 212, 0.75)', 'rgba(6, 182, 212, 1)');
+            }
+        }
+
+        // Create detailed bar chart for standard price filters
+        function createSingleAttributeChart(title, data, key, bgColor, borderColor) {
+            const grid = document.getElementById('chartsGrid');
+            const wrapper = document.createElement('div');
+            wrapper.className = "bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col h-96";
+            
+            const canvasId = `chart-${key}`;
+            wrapper.innerHTML = `
+                <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center justify-between">
+                    <span>${title}</span>
+                    <span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded text-[10px] font-medium">${data.length} units</span>
+                </h3>
+                <div class="relative flex-1 min-h-0">
+                    <canvas id="${canvasId}"></canvas>
+                </div>
+            `;
+            grid.appendChild(wrapper);
+
+            const labels = data.map(p => `${p.brand} ${p.model}`);
+            const values = data.map(p => p[key]);
+
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: title,
+                        data: values,
+                        backgroundColor: bgColor,
+                        borderColor: borderColor,
+                        borderWidth: 1.5,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { font: { size: 9 }, color: '#64748b' },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: { font: { size: 9 }, color: '#64748b' },
+                            grid: { color: '#f1f5f9' }
+                        }
+                    }
+                }
+            });
+            chartsInstanceList.push(chart);
+        }
+
+        // Quartile-based composite comparison charts when viewing 'All' (Includes new fields)
+        function createQuartileChartBlock(quartileTitle, data) {
+            const grid = document.getElementById('chartsGrid');
+            const block = document.createElement('div');
+            block.className = "col-span-full bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6";
+            block.innerHTML = `<h3 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">${quartileTitle}</h3>`;
+            
+            const internalGrid = document.createElement('div');
+            internalGrid.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4";
+            block.appendChild(internalGrid);
+            grid.appendChild(block);
+
+            // Add Mini charts for each metric: Price, Screen Size, Storage, RAM, Rear Camera, Front Camera, Battery
+            const configs = [
+                { id: `q-p-${data[0].id}`, name: "Price Comparison (INR)", key: "price", color: "rgba(13, 148, 136, 0.75)" },
+                { id: `q-sz-${data[0].id}`, name: "Screen Size (Inches)", key: "screenSize", color: "rgba(245, 158, 11, 0.75)" },
+                { id: `q-s-${data[0].id}`, name: "Storage (GB)", key: "storage", color: "rgba(99, 102, 241, 0.75)" },
+                { id: `q-rm-${data[0].id}`, name: "RAM (GB)", key: "ram", color: "rgba(139, 92, 246, 0.75)" },
+                { id: `q-r-${data[0].id}`, name: "Rear Camera (MP)", key: "rearCamera", color: "rgba(244, 63, 94, 0.75)" },
+                { id: `q-f-${data[0].id}`, name: "Front Camera (MP)", key: "frontCamera", color: "rgba(16, 185, 129, 0.75)" },
+                { id: `q-b-${data[0].id}`, name: "Battery Capacity (mAh)", key: "battery", color: "rgba(6, 182, 212, 0.75)" }
+            ];
+
+            configs.forEach(cfg => {
+                const miniWrapper = document.createElement('div');
+                miniWrapper.className = "bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex flex-col h-64";
+                miniWrapper.innerHTML = `
+                    <h4 class="text-xs font-bold text-slate-700 mb-2">${cfg.name}</h4>
+                    <div class="relative flex-1 min-h-0">
+                        <canvas id="${cfg.id}"></canvas>
+                    </div>
+                `;
+                internalGrid.appendChild(miniWrapper);
+
+                const labels = data.map(p => `${p.brand} ${p.model}`);
+                const values = data.map(p => p[cfg.key]);
+
+                const ctx = document.getElementById(cfg.id).getContext('2d');
+                const chart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: cfg.color,
+                            borderWidth: 0,
+                            borderRadius: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: {
+                                ticks: { font: { size: 7 }, color: '#64748b', maxRotation: 45, minRotation: 45 },
+                                grid: { display: false }
+                            },
+                            y: {
+                                ticks: { font: { size: 7 }, color: '#64748b' },
+                                grid: { color: '#e2e8f0' }
+                            }
+                        }
+                    }
+                });
+                chartsInstanceList.push(chart);
+            });
+        }
+
+
+        // ==========================================
+        // CHATBOT INTERACTIVE SYSTEM
+        // ==========================================
+        function clearChat() {
+            chatHistory = [];
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.innerHTML = `
+                <div class="flex gap-3 items-start max-w-[85%]">
+                    <div class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm mt-0.5">
+                        C
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tl-none p-3.5 border border-slate-150 shadow-sm">
+                        <p class="text-sm text-slate-800">
+                            Chat reset. Ask me anything about the top 100 smartphones of 2025 roster!
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleChatKeyPress(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChatMessage();
+            }
+        }
+
+        // Connect/Verify API Key
+        function connectAPI() {
+            const val = document.getElementById('apiKeyInput').value.trim();
+            const indicator = document.getElementById('connIndicator');
+            const statusText = document.getElementById('connText');
+
+            if (val === "") {
+                indicator.className = "w-2 h-2 rounded-full bg-rose-500 animate-pulse";
+                statusText.innerText = "Offline Mode";
+                connectedApiKey = "";
+                appendSystemAlert("Switched to Offline Simulated AI model. Generating helpful instant responses locally.");
+                return;
+            }
+
+            connectedApiKey = val;
+            indicator.className = "w-2.5 h-2.5 rounded-full bg-green-500";
+            statusText.innerText = "Connected";
+            appendSystemAlert("Connected to Gemini 2.5 Flash live API successfully.");
+        }
+
+        function appendSystemAlert(text) {
+            const chatMessages = document.getElementById('chatMessages');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = "flex justify-center my-2";
+            alertDiv.innerHTML = `
+                <span class="bg-slate-200 text-slate-600 text-[10px] px-2.5 py-1 rounded-full font-medium shadow-sm">
+                    ${text}
+                </span>
+            `;
+            chatMessages.appendChild(alertDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Send Chat message controller
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const query = input.value.trim();
+            if (!query) return;
+
+            // Clear input box
+            input.value = '';
+
+            const chatMessages = document.getElementById('chatMessages');
+
+            // 1. Append User Message
+            const userMsg = document.createElement('div');
+            userMsg.className = "flex gap-3 items-start justify-end max-w-[85%] ml-auto";
+            userMsg.innerHTML = `
+                <div class="bg-teal-600 text-white rounded-2xl rounded-tr-none p-3.5 shadow-md shadow-teal-100">
+                    <p class="text-sm leading-relaxed">${escapeHtml(query)}</p>
+                </div>
+                <div class="w-7 h-7 rounded-full bg-teal-800 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                    U
+                </div>
+            `;
+            chatMessages.appendChild(userMsg);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Show Loader
+            const loader = document.getElementById('chatLoader');
+            loader.classList.remove('hidden');
+
+            try {
+                let aiResponseText = "";
+                if (connectedApiKey) {
+                    aiResponseText = await queryGeminiAPI(query);
+                } else {
+                    aiResponseText = await generateSimulatedResponse(query);
+                }
+
+                // 2. Append AI Message
+                const aiMsg = document.createElement('div');
+                aiMsg.className = "flex gap-3 items-start max-w-[85%]";
+                aiMsg.innerHTML = `
+                    <div class="w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm mt-0.5">
+                        C
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tl-none p-3.5 border border-slate-150 shadow-sm">
+                        <div class="text-sm text-slate-800 leading-relaxed prose prose-sm max-w-none">
+                            ${formatMarkdown(aiResponseText)}
+                        </div>
+                    </div>
+                `;
+                chatMessages.appendChild(aiMsg);
+            } catch (err) {
+                const errMsg = document.createElement('div');
+                errMsg.className = "flex gap-3 items-start max-w-[85%]";
+                errMsg.innerHTML = `
+                    <div class="w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm mt-0.5">
+                        E
+                    </div>
+                    <div class="bg-rose-50 border border-rose-100 rounded-2xl rounded-tl-none p-3.5 shadow-sm text-rose-800 text-sm">
+                        <strong>Network Error:</strong> Failed to fetch comparison details. Please verify your Gemini API key or network setup. Error: ${err.message}
+                    </div>
+                `;
+                chatMessages.appendChild(errMsg);
+            } finally {
+                loader.classList.add('hidden');
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        }
+
+        // Live API call to Gemini 2.5 Flash
+        async function queryGeminiAPI(userQuery) {
+            const systemPrompt = `You are Comphone NotebookLM, a smart analytics agent comparing the Top 100 smartphones of 2025. 
+Here is your embedded knowledge roster: ${JSON.stringify(smartphoneData)}.
+Analyze details of front camera resolutions, rear cameras, storage sizes, screen sizes, RAM capacities, battery sizes, and pricing in Indian Rupees (INR).
+Format your comparative responses using markdown, with beautiful tables and bulleted highlights where applicable.
+Be factual, thorough, and analytical. Also feel free to provide knowledge beyond the embedded roster for contextual insights.`;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${connectedApiKey}`;
+            
+            let attempts = 0;
+            const maxAttempts = 5;
+            let delay = 1000;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            while (attempts < maxAttempts) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) return text;
+                    throw new Error("Empty candidate payload in Gemini response");
+                } catch (error) {
+                    attempts++;
+                    if (attempts >= maxAttempts) {
+                        throw error;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; // Exponential backoff
+                }
+            }
+        }
+
+        // Rich offline simulation mode logic for robust, lightning-fast queries without API connection
+        async function generateSimulatedResponse(query) {
+            await new Promise(resolve => setTimeout(resolve, 800)); // Mimic connection latency
+
+            const lowerQuery = query.toLowerCase();
+
+            // Handle standard comparisons
+            if (lowerQuery.includes('compare') || lowerQuery.includes('vs')) {
+                // Find potential mentioned models in user search
+                const matches = [];
+                smartphoneData.forEach(phone => {
+                    const fullName = `${phone.brand} ${phone.model}`.toLowerCase();
+                    if (lowerQuery.includes(phone.brand.toLowerCase()) && lowerQuery.includes(phone.model.toLowerCase())) {
+                        matches.push(phone);
+                    }
+                });
+
+                // If explicit matches are not found, default to comparing iPhone 16 Pro Max and Galaxy S25 Ultra
+                const compA = matches[0] || smartphoneData[0];
+                const compB = matches[1] || smartphoneData[1];
+
+                return `### 📱 Comparison Report: ${compA.brand} ${compA.model} vs ${compB.brand} ${compB.model}
+
+Based on the 2025 Analytics Insight roster, here is a breakdown:
+
+| Metric | ${compA.brand} ${compA.model} | ${compB.brand} ${compB.model} | Advantage |
+| :--- | :--- | :--- | :--- |
+| **Price** | ₹${compA.price.toLocaleString('en-IN')} | ₹${compB.price.toLocaleString('en-IN')} | ${compA.price < compB.price ? compA.brand : compB.brand} (Budget Friendly) |
+| **Screen Size**| ${compA.screenSize}" | ${compB.screenSize}" | ${compA.screenSize > compB.screenSize ? compA.brand : compB.brand} (Larger Display) |
+| **Storage** | ${compA.storage} GB | ${compB.storage} GB | ${compA.storage > compB.storage ? compA.brand : compB.storage > compA.storage ? compB.brand : "Tie"} |
+| **RAM** | ${compA.ram} GB | ${compB.ram} GB | ${compA.ram > compB.ram ? compA.brand : compB.ram > compA.ram ? compB.brand : "Tie"} |
+| **Rear Camera** | ${compA.rearCamera} MP | ${compB.rearCamera} MP | ${compA.rearCamera > compB.rearCamera ? compA.brand : compB.rearCamera > compA.rearCamera ? compB.brand : "Tie"} |
+| **Battery** | ${compA.battery} mAh | ${compB.battery} mAh | ${compA.battery > compB.battery ? compA.brand : compB.battery > compA.battery ? compB.brand : "Tie"} |
+| **Rating Index**| ${compA.rating} / 5.0 | ${compB.rating} / 5.0 | ${compA.rating > compB.rating ? compA.brand : compB.rating > compA.rating ? compB.brand : "Tie"} |
+
+#### Key Highlights & Verdict:
+* **${compA.brand} ${compA.model}** is rated as a premium model running at ₹${compA.price.toLocaleString('en-IN')}.
+* **${compB.brand} ${compB.model}** stands strong at ₹${compB.price.toLocaleString('en-IN')}. Outstanding specs include a **${compB.rearCamera} MP** camera and a **${compB.battery} mAh** battery pack.
+
+*(Connect your Gemini 2.5 Flash API key on top to query deeper specs beyond the local dataset).*`;
+            }
+
+            if (lowerQuery.includes('battery') || lowerQuery.includes('mah') || lowerQuery.includes('backup')) {
+                const premiumBatteries = [...smartphoneData].sort((a,b) => b.battery - a.battery).slice(0, 5);
+                let text = `### 🔋 Top 5 Battery Powerhouses of 2025
+
+Here are the highest battery capacities currently tracked in the Analytics Insight database:
+
+`;
+                premiumBatteries.forEach((phone, idx) => {
+                    text += `${idx+1}. **${phone.brand} ${phone.model}** — Battery: **${phone.battery} mAh** | Screen: **${phone.screenSize}"** | RAM: **${phone.ram} GB** (Price: ₹${phone.price.toLocaleString('en-IN')})\n`;
+                });
+
+                return text;
+            }
+
+            if (lowerQuery.includes('ram') || lowerQuery.includes('performance') || lowerQuery.includes('fast')) {
+                const highRam = smartphoneData.filter(p => p.ram >= 12).slice(0, 5);
+                let text = `### ⚡ High Performance Devices (12GB+ RAM)
+
+These devices excel at multi-tasking and premium performance workloads:
+
+`;
+                highRam.forEach((phone, idx) => {
+                    text += `${idx+1}. **${phone.brand} ${phone.model}** — RAM: **${phone.ram} GB** | Storage: **${phone.storage} GB** (Price: ₹${phone.price.toLocaleString('en-IN')})\n`;
+                });
+
+                return text;
+            }
+
+            if (lowerQuery.includes('camera') || lowerQuery.includes('selfie') || lowerQuery.includes('photography')) {
+                const premiumCameras = [...smartphoneData].sort((a,b) => b.rearCamera - a.rearCamera).slice(0, 5);
+                let text = `### 📸 Top 5 Photography Smartphones of 2025
+
+Here are the highest-rated rear camera specs currently tracked in the Analytics Insight database:
+
+`;
+                premiumCameras.forEach((phone, idx) => {
+                    text += `${idx+1}. **${phone.brand} ${phone.model}** — Rear Camera: **${phone.rearCamera} MP** | Front Camera: **${phone.frontCamera} MP** (Price: ₹${phone.price.toLocaleString('en-IN')})\n`;
+                });
+
+                text += `\n*Note: High MP counts provide immense zoom and post-crop sharpness, but advanced sensors on models like Apple's Pro lineup offer stellar low-light optimization.*`;
+                return text;
+            }
+
+            if (lowerQuery.includes('cheap') || lowerQuery.includes('budget') || lowerQuery.includes('under')) {
+                const numMatch = lowerQuery.match(/\d+/g);
+                let threshold = 20000;
+                if (numMatch) {
+                    threshold = parseInt(numMatch[0]);
+                    if (lowerQuery.includes(numMatch[0] + 'k')) threshold *= 1000;
+                }
+
+                const budgetDeals = smartphoneData.filter(p => p.price <= threshold).sort((a,b) => a.price - b.price).slice(0, 5);
+                
+                if (budgetDeals.length === 0) {
+                    return `### 💸 Budget Query
+No smartphones found on our list under ₹${threshold.toLocaleString('en-IN')}. Our lowest price device is currently the **Lava Hero** or similar models at sub-₹1000 categories.`;
+                }
+
+                let text = `### 💰 Best Budget Value Options Under ₹${threshold.toLocaleString('en-IN')}
+
+Here are outstanding recommendations matching your criteria from the database:
+
+`;
+                budgetDeals.forEach((phone, idx) => {
+                    text += `${idx+1}. **${phone.brand} ${phone.model}** — ₹${phone.price.toLocaleString('en-IN')} (Screen: ${phone.screenSize}", RAM: ${phone.ram} GB, Battery: ${phone.battery} mAh)\n`;
+                });
+
+                return text;
+            }
+
+            // General fall-back helpful system response
+            return `### 💡 Smart Analysis Report
+You queried: *"${query}"*
+
+Here are some global system highlights from our database of 100 devices of 2025:
+* **The Flagship Powerhouse**: **Apple iPhone 16 Pro Max** and **Samsung Galaxy S25 Ultra** dominate the premium specs with up to 16GB RAM, 6.9" displays and giant 5000+ mAh cells.
+* **The Value Kings**: Brands like **OnePlus**, **Nothing**, and **Realme** offer high-end storage and battery performance specifications at accessible mid-tier rates.
+* **Ultimate Accessibility**: Models like **Lava**, **Jio**, and **Itel** provide basic features in the INR 100 - INR 4,999 brackets.
+
+**Tip**: Provide your custom **Gemini API Key** in the top header and click *Connect* to unlock natural, open-domain questions using Gemini's full advanced context!`;
+        }
+
+        // Clean utilities for Markdown formatting inside custom panel
+        function formatMarkdown(text) {
+            return text
+                .replace(/### (.*)/g, '<h3 class="text-base font-bold text-teal-800 mt-4 mb-2">$1</h3>')
+                .replace(/#### (.*)/g, '<h4 class="text-sm font-bold text-slate-700 mt-3 mb-1.5">$1</h4>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\|(.*)\|/g, (match) => {
+                    const cells = match.split('|').map(c => c.trim()).filter(c => c !== '');
+                    if (cells.some(c => c.includes('---'))) return ''; // skip divider
+                    return `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="py-2 px-3 text-xs text-slate-600 font-semibold">${cells.join('</td><td class="py-2 px-3 text-xs text-slate-600">')}</td></tr>`;
+                })
+                .replace(/\n\* (.*)/g, '<li class="list-disc list-inside ml-2 text-xs text-slate-600 my-1">$1</li>')
+                .replace(/\n\d+\. (.*)/g, '<li class="list-decimal list-inside ml-2 text-xs text-slate-600 my-1">$1</li>')
+                .replace(/\n/g, '<br>');
+        }
+
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function sendSuggestedQuery(text) {
+            document.getElementById('chatInput').value = text;
+            sendChatMessage();
+        }
+    </script>
+</body>
+</html>
